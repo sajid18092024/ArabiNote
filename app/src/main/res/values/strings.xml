@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">ArabiNote</string>
+    <string name="notification_channel_name">ক্লাস রেকর্ডিং</string>
+    <string name="notification_channel_desc">আরবি ক্লাসের অডিও রেকর্ডিং চালু থাকাকালীন নোটিফিকেশন</string>
+</resources>

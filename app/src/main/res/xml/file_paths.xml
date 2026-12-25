@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="recordings" path="recordings/" />
+    <files-path name="board_photos" path="board_photos/" />
+    <files-path name="exports" path="exports/" />
+    <cache-path name="cache_photos" path="photos/" />
+</paths>
