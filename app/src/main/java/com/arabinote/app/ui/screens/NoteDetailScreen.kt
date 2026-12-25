@@ -172,12 +172,15 @@ fun NoteDetailScreen(
                         }
                     },
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldPrimary,
+                        contentColor = Color.White
+                    ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Icon(Icons.Rounded.PictureAsPdf, contentDescription = null)
+                    Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Color.White)
                     Spacer(Modifier.width(6.dp))
-                    Text("PDF সেভ", fontWeight = FontWeight.Bold)
+                    Text("PDF সেভ", fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }

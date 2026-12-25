@@ -166,7 +166,7 @@ class GeminiApiClient {
                 )
             }
 
-            val model = settings.modelName.ifBlank { AppSettings.DEFAULT_MODEL }
+            val model = AppSettings.normalizeModel(settings.modelName)
             val endpoint = "$BASE_URL/v1beta/models/$model:generateContent?key=$apiKey"
             val request = Request.Builder()
                 .url(endpoint)

@@ -20,12 +20,26 @@ data class AppSettings(
     val teacherName: String = ""
 ) {
     companion object {
-        const val DEFAULT_MODEL = "gemini-2.5-flash"
+        const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
         val AVAILABLE_MODELS = listOf(
-            "gemini-2.5-flash" to "Gemini 2.5 Flash (দ্রুত ও ফ্রি টিয়ারের জন্য সেরা)",
-            "gemini-2.5-flash-lite" to "Gemini 2.5 Flash-Lite (আরও হালকা ও দ্রুত)",
-            "gemini-2.5-pro" to "Gemini 2.5 Pro (গভীর গ্রামার বিশ্লেষণ)"
+            "gemini-3.5-flash-lite" to "Gemini 3.5 Flash-Lite (ফ্রি টিয়ারের জন্য সেরা ও দ্রুত)",
+            "gemini-3.8-flash" to "Gemini 3.8 Flash (আরও গভীর গ্রামার বিশ্লেষণ)",
+            "gemini-3.1-flash-lite" to "Gemini 3.1 Flash-Lite (বিকল্প হালকা মডেল)"
         )
+
+        fun normalizeModel(rawModel: String?): String {
+            val trimmed = rawModel?.trim().orEmpty()
+            return if (
+                trimmed.isEmpty() ||
+                trimmed.startsWith("gemini-2.5") ||
+                trimmed.startsWith("gemini-2.0") ||
+                trimmed.startsWith("gemini-1.5")
+            ) {
+                DEFAULT_MODEL
+            } else {
+                trimmed
+            }
+        }
     }
 }
 
@@ -41,7 +55,7 @@ class SettingsRepository(private val context: Context) {
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
         AppSettings(
             apiKey = prefs[Keys.API_KEY] ?: "",
-            modelName = prefs[Keys.MODEL_NAME] ?: AppSettings.DEFAULT_MODEL,
+            modelName = AppSettings.normalizeModel(prefs[Keys.MODEL_NAME]),
             includeHarakat = prefs[Keys.INCLUDE_HARAKAT] ?: true,
             includeTransliteration = prefs[Keys.INCLUDE_TRANSLITERATION] ?: true,
             teacherName = prefs[Keys.TEACHER_NAME] ?: ""
