@@ -91,6 +91,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _extraContextInput.value = text
     }
 
+    fun setOutputLanguage(code: String) {
+        viewModelScope.launch {
+            settingsRepo.updateOutputLanguage(code)
+        }
+    }
+
+    fun setSessionMode(modeId: String) {
+        viewModelScope.launch {
+            settingsRepo.updateSessionMode(modeId)
+        }
+    }
+
     fun startRecording() {
         val intent = Intent(app, AudioRecorderService::class.java).apply {
             action = AudioRecorderService.ACTION_START

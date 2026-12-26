@@ -3,10 +3,13 @@ package com.arabinote.app.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +29,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,17 +48,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.arabinote.app.data.prefs.AppSettings
-import com.arabinote.app.ui.theme.EmeraldPrimary
-import com.arabinote.app.ui.theme.GoldContainer
+import com.arabinote.app.data.prefs.NoteLanguage
+import com.arabinote.app.data.prefs.SessionMode
 import com.arabinote.app.ui.theme.MutedText
+import com.arabinote.app.ui.theme.NavyPrimary
+import com.arabinote.app.ui.theme.OrangeAccent
+import com.arabinote.app.ui.theme.OrangeTint
 import com.arabinote.app.ui.viewmodel.MainViewModel
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(viewModel: MainViewModel) {
     val context = LocalContext.current
@@ -61,6 +71,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
 
     var apiKey by remember { mutableStateOf(savedSettings.apiKey) }
     var modelName by remember { mutableStateOf(savedSettings.modelName) }
+    var outputLangCode by remember { mutableStateOf(savedSettings.outputLanguageCode) }
+    var sessionModeId by remember { mutableStateOf(savedSettings.sessionModeId) }
     var includeHarakat by remember { mutableStateOf(savedSettings.includeHarakat) }
     var includeTranslit by remember { mutableStateOf(savedSettings.includeTransliteration) }
     var teacherName by remember { mutableStateOf(savedSettings.teacherName) }
@@ -69,6 +81,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
     LaunchedEffect(savedSettings) {
         apiKey = savedSettings.apiKey
         modelName = savedSettings.modelName
+        outputLangCode = savedSettings.outputLanguageCode
+        sessionModeId = savedSettings.sessionModeId
         includeHarakat = savedSettings.includeHarakat
         includeTranslit = savedSettings.includeTransliteration
         teacherName = savedSettings.teacherName
@@ -85,29 +99,30 @@ fun SettingsScreen(viewModel: MainViewModel) {
             Text(
                 text = "Settings",
                 style = MaterialTheme.typography.headlineMedium,
-                color = EmeraldPrimary
+                color = NavyPrimary
             )
             Text(
-                text = "Google AI Studio ফ্রি Gemini API Key ও নোট সেটিংস",
-                style = MaterialTheme.typography.bodyMedium,
+                text = "API Key, Language & Note Preferences",
+                style = MaterialTheme.typography.labelMedium,
                 color = MutedText
             )
         }
 
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = GoldContainer)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = OrangeTint),
+                border = BorderStroke(1.dp, OrangeAccent.copy(alpha = 0.28f))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        "ফ্রি API Key নেওয়ার নিয়ম:",
+                        "Get a free Gemini API Key",
                         fontWeight = FontWeight.Bold,
-                        color = EmeraldPrimary
+                        color = NavyPrimary
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "১. নিচের বাটনে চাপ দিয়ে Google AI Studio ওপেন করুন।\n২. আপনার Gmail দিয়ে লগইন করে “Get API Key” → “Create API key” ক্লিক করুন।\n৩. Key টি কপি করে নিচে পেস্ট করে Save করুন।",
+                        "Open Google AI Studio, sign in with Gmail, click Create API Key, and paste it below.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(10.dp))
@@ -119,11 +134,12 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             )
                             context.startActivity(intent)
                         },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, OrangeAccent)
                     ) {
-                        Icon(Icons.Rounded.OpenInNew, contentDescription = null)
+                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = OrangeAccent)
                         Spacer(Modifier.width(6.dp))
-                        Text("Google AI Studio খুলুন")
+                        Text("Open Google AI Studio", color = NavyPrimary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -131,15 +147,12 @@ fun SettingsScreen(viewModel: MainViewModel) {
 
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        "Gemini API Key",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EmeraldPrimary
-                    )
+                    Text("Gemini API Key", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = apiKey,
@@ -151,7 +164,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             IconButton(onClick = { showKey = !showKey }) {
                                 Icon(
                                     if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = "দেখান/লুকান"
+                                    contentDescription = "Toggle visibility"
                                 )
                             }
                         },
@@ -162,7 +175,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     OutlinedTextField(
                         value = teacherName,
                         onValueChange = { teacherName = it },
-                        label = { Text("শিক্ষক / কোর্সের নাম (ঐচ্ছিক)") },
+                        label = { Text("Default Speaker / Instructor (optional)") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -171,17 +184,82 @@ fun SettingsScreen(viewModel: MainViewModel) {
             }
         }
 
+        // 10 Languages Picker
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        "AI মডেল নির্বাচন করুন",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EmeraldPrimary
-                    )
+                    Text("Default Note Language (10)", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        NoteLanguage.ALL.forEach { lang ->
+                            val selected = outputLangCode == lang.code
+                            FilterChip(
+                                selected = selected,
+                                onClick = { outputLangCode = lang.code },
+                                label = { Text("${lang.nativeName} (${lang.englishName})") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = OrangeAccent,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = Color(0xFFF8FAFC),
+                                    labelColor = NavyPrimary
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Session Mode
+        item {
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("Default Session Mode", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
+                    Spacer(Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SessionMode.entries.forEach { mode ->
+                            val selected = sessionModeId == mode.id
+                            FilterChip(
+                                selected = selected,
+                                onClick = { sessionModeId = mode.id },
+                                label = { Text(mode.label) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = NavyPrimary,
+                                    selectedLabelColor = Color.White,
+                                    containerColor = Color(0xFFF8FAFC),
+                                    labelColor = NavyPrimary
+                                ),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text("AI Model", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
                     Spacer(Modifier.height(6.dp))
                     AppSettings.AVAILABLE_MODELS.forEach { (id, label) ->
                         Row(
@@ -208,15 +286,12 @@ fun SettingsScreen(viewModel: MainViewModel) {
 
         item {
             Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        "নোট ফরম্যাট পছন্দ",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = EmeraldPrimary
-                    )
+                    Text("Language Class Options", style = MaterialTheme.typography.titleMedium, color = NavyPrimary)
                     Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -224,8 +299,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("আরবিতে হরকত যুক্ত করুন", fontWeight = FontWeight.Medium)
-                            Text("জবর, জের, পেশ, সুকুন ও তাশদীদসহ", style = MaterialTheme.typography.labelMedium, color = MutedText)
+                            Text("Include Arabic diacritics (Harakat)", fontWeight = FontWeight.Medium)
+                            Text("Useful for Arabic classes", style = MaterialTheme.typography.labelMedium, color = MutedText)
                         }
                         Switch(checked = includeHarakat, onCheckedChange = { includeHarakat = it })
                     }
@@ -236,8 +311,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("বাংলা উচ্চারণ দিন", fontWeight = FontWeight.Medium)
-                            Text("প্রতিটি আরবি শব্দের সহজ বাংলা উচ্চারণ", style = MaterialTheme.typography.labelMedium, color = MutedText)
+                            Text("Include pronunciation guide", fontWeight = FontWeight.Medium)
+                            Text("For foreign words & phrases", style = MaterialTheme.typography.labelMedium, color = MutedText)
                         }
                         Switch(checked = includeTranslit, onCheckedChange = { includeTranslit = it })
                     }
@@ -252,22 +327,27 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         AppSettings(
                             apiKey = apiKey,
                             modelName = modelName,
+                            outputLanguageCode = outputLangCode,
+                            sessionModeId = sessionModeId,
                             includeHarakat = includeHarakat,
                             includeTransliteration = includeTranslit,
                             teacherName = teacherName
                         )
                     )
-                    Toast.makeText(context, "সেটিংস সেভ করা হয়েছে!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Settings saved!", Toast.LENGTH_SHORT).show()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
-                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = OrangeAccent,
+                    contentColor = Color.White
+                ),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Icon(Icons.Rounded.Save, contentDescription = null)
+                Icon(Icons.Rounded.Save, contentDescription = null, tint = Color.White)
                 Spacer(Modifier.width(8.dp))
-                Text("Save করুন", fontWeight = FontWeight.Bold)
+                Text("Save Settings", fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
     }

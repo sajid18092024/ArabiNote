@@ -12,11 +12,13 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -29,6 +31,10 @@ import com.arabinote.app.ui.screens.HomeScreen
 import com.arabinote.app.ui.screens.NoteDetailScreen
 import com.arabinote.app.ui.screens.SettingsScreen
 import com.arabinote.app.ui.theme.ArabiNoteTheme
+import com.arabinote.app.ui.theme.MutedText
+import com.arabinote.app.ui.theme.NavyPrimary
+import com.arabinote.app.ui.theme.OrangeAccent
+import com.arabinote.app.ui.theme.OrangeTint
 import com.arabinote.app.ui.viewmodel.MainViewModel
 
 class MainActivity : ComponentActivity() {
@@ -51,10 +57,18 @@ private fun ArabiNoteRoot() {
 
     val showBottomBar = currentRoute in setOf("home", "history", "settings")
 
+    val navColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = OrangeAccent,
+        selectedTextColor = NavyPrimary,
+        indicatorColor = OrangeTint,
+        unselectedIconColor = MutedText,
+        unselectedTextColor = MutedText
+    )
+
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(containerColor = Color.White) {
                     NavigationBarItem(
                         selected = currentRoute == "home",
                         onClick = {
@@ -64,7 +78,8 @@ private fun ArabiNoteRoot() {
                             }
                         },
                         icon = { Icon(Icons.Rounded.Mic, contentDescription = null) },
-                        label = { Text("রেকর্ড") }
+                        label = { Text("Record") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = currentRoute == "history",
@@ -75,7 +90,8 @@ private fun ArabiNoteRoot() {
                             }
                         },
                         icon = { Icon(Icons.Rounded.History, contentDescription = null) },
-                        label = { Text("History") }
+                        label = { Text("Notes") },
+                        colors = navColors
                     )
                     NavigationBarItem(
                         selected = currentRoute == "settings",
@@ -86,7 +102,8 @@ private fun ArabiNoteRoot() {
                             }
                         },
                         icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                        label = { Text("Settings") }
+                        label = { Text("Settings") },
+                        colors = navColors
                     )
                 }
             }

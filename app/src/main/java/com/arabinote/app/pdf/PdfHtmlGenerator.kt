@@ -10,7 +10,7 @@ import java.util.Locale
 object PdfHtmlGenerator {
 
     fun generateHtml(entity: ClassNoteEntity, content: ClassNoteContent): String {
-        val dateStr = SimpleDateFormat("dd MMMM yyyy, hh:mm a", Locale("bn", "BD"))
+        val dateStr = SimpleDateFormat("dd MMMM yyyy, hh:mm a", Locale.getDefault())
             .format(Date(entity.createdAt))
         val durationStr = if (entity.durationSeconds > 0) {
             AudioRecorderService.formatDuration(entity.durationSeconds)
@@ -18,10 +18,13 @@ object PdfHtmlGenerator {
             "N/A"
         }
 
+        val isDocRtl = containsRtl(content.summary) || containsRtl(content.title)
+        val docDir = if (isDocRtl) "rtl" else "ltr"
+
         val keyPointsHtml = if (content.keyPoints.isNotEmpty()) {
             """
             <div class="card">
-              <h2>মূল পয়েন্টসমূহ</h2>
+              <h2>Main Topics & Key Takeaways</h2>
               <ul class="clean-list">
                 ${content.keyPoints.joinToString("\n") { "<li>${escapeHtml(it)}</li>" }}
               </ul>
@@ -32,16 +35,17 @@ object PdfHtmlGenerator {
         val sectionsHtml = if (content.sections.isNotEmpty()) {
             """
             <div class="section-block">
-              <h2>বিস্তারিত ক্লাস আলোচনা</h2>
+              <h2>Detailed Notes</h2>
               ${
                 content.sections.joinToString("\n") { sec ->
+                    val snipRtl = if (containsRtl(sec.arabicSnippet)) "rtl" else "ltr"
                     """
                     <div class="discussion-card">
                       <h3>${escapeHtml(sec.heading)}</h3>
                       <p>${escapeHtml(sec.explanationBn).replace("\n", "<br/>")}</p>
                       ${
                         if (sec.arabicSnippet.isNotBlank()) {
-                            """<div class="arabic-box" dir="rtl" lang="ar">${escapeHtml(sec.arabicSnippet)}</div>"""
+                            """<div class="snippet-box" dir="$snipRtl">${escapeHtml(sec.arabicSnippet)}</div>"""
                         } else ""
                     }
                     </div>
@@ -54,9 +58,10 @@ object PdfHtmlGenerator {
 
         val vocabHtml = if (content.vocabulary.isNotEmpty()) {
             val rows = content.vocabulary.joinToString("\n") { v ->
+                val termDir = if (containsRtl(v.arabic)) "rtl" else "ltr"
                 """
                 <tr>
-                  <td class="arabic-cell" dir="rtl" lang="ar">${escapeHtml(v.arabic)}</td>
+                  <td class="term-cell" dir="$termDir">${escapeHtml(v.arabic)}</td>
                   <td>${escapeHtml(v.pronunciationBn)}</td>
                   <td>${escapeHtml(v.meaningBn)}</td>
                   <td>${escapeHtml(v.wordType)}</td>
@@ -66,15 +71,15 @@ object PdfHtmlGenerator {
             }
             """
             <div class="section-block">
-              <h2>ভোকাবুলারি (শব্দার্থ তালিকা)</h2>
+              <h2>Key Terms & Vocabulary</h2>
               <table class="vocab-table">
                 <thead>
                   <tr>
-                    <th style="text-align:right;">আরবি শব্দ</th>
-                    <th>উচ্চারণ</th>
-                    <th>বাংলা অর্থ</th>
-                    <th>ধরন</th>
-                    <th>বহুবচন / মূল ধাতু</th>
+                    <th>Term</th>
+                    <th>Tag / Pronunciation</th>
+                    <th>Meaning / Definition</th>
+                    <th>Category</th>
+                    <th>Related</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -88,24 +93,26 @@ object PdfHtmlGenerator {
         val grammarHtml = if (content.grammarRules.isNotEmpty()) {
             """
             <div class="section-block">
-              <h2>গ্রামার রুলস (নাহু-সরফ)</h2>
+              <h2>Core Concepts & Rules</h2>
               ${
                 content.grammarRules.joinToString("\n") { rule ->
+                    val patDir = if (containsRtl(rule.patternArabic)) "rtl" else "ltr"
+                    val exDir = if (containsRtl(rule.exampleArabic)) "rtl" else "ltr"
                     """
                     <div class="grammar-card">
                       <h3>${escapeHtml(rule.ruleTitle)}</h3>
                       <p>${escapeHtml(rule.explanationBn).replace("\n", "<br/>")}</p>
                       ${
                         if (rule.patternArabic.isNotBlank()) {
-                            """<div class="pattern-box" dir="rtl" lang="ar">${escapeHtml(rule.patternArabic)}</div>"""
+                            """<div class="pattern-box" dir="$patDir">${escapeHtml(rule.patternArabic)}</div>"""
                         } else ""
                     }
                       ${
                         if (rule.exampleArabic.isNotBlank() || rule.exampleMeaningBn.isNotBlank()) {
                             """
                             <div class="example-inline">
-                              ${if (rule.exampleArabic.isNotBlank()) """<div class="arabic-inline" dir="rtl" lang="ar">${escapeHtml(rule.exampleArabic)}</div>""" else ""}
-                              ${if (rule.exampleMeaningBn.isNotBlank()) """<div class="meaning-inline">অর্থ: ${escapeHtml(rule.exampleMeaningBn)}</div>""" else ""}
+                              ${if (rule.exampleArabic.isNotBlank()) """<div class="example-quote" dir="$exDir">${escapeHtml(rule.exampleArabic)}</div>""" else ""}
+                              ${if (rule.exampleMeaningBn.isNotBlank()) """<div class="meaning-inline">${escapeHtml(rule.exampleMeaningBn)}</div>""" else ""}
                             </div>
                             """.trimIndent()
                         } else ""
@@ -121,15 +128,16 @@ object PdfHtmlGenerator {
         val examplesHtml = if (content.examples.isNotEmpty()) {
             """
             <div class="section-block">
-              <h2>উদাহরণ বাক্যসমূহ</h2>
+              <h2>Examples & Quotes</h2>
               ${
                 content.examples.joinToString("\n") { ex ->
+                    val exDir = if (containsRtl(ex.arabic)) "rtl" else "ltr"
                     """
                     <div class="example-card">
-                      <div class="arabic-box" dir="rtl" lang="ar">${escapeHtml(ex.arabic)}</div>
-                      ${if (ex.pronunciationBn.isNotBlank()) """<div class="meta-line"><strong>উচ্চারণ:</strong> ${escapeHtml(ex.pronunciationBn)}</div>""" else ""}
-                      <div class="meta-line"><strong>অর্থ:</strong> ${escapeHtml(ex.meaningBn)}</div>
-                      ${if (ex.noteBn.isNotBlank()) """<div class="note-line">নোট: ${escapeHtml(ex.noteBn)}</div>""" else ""}
+                      <div class="snippet-box" dir="$exDir">${escapeHtml(ex.arabic)}</div>
+                      ${if (ex.pronunciationBn.isNotBlank()) """<div class="meta-line"><strong>Note/Pronunciation:</strong> ${escapeHtml(ex.pronunciationBn)}</div>""" else ""}
+                      <div class="meta-line"><strong>Meaning:</strong> ${escapeHtml(ex.meaningBn)}</div>
+                      ${if (ex.noteBn.isNotBlank()) """<div class="note-line">${escapeHtml(ex.noteBn)}</div>""" else ""}
                     </div>
                     """.trimIndent()
                 }
@@ -141,7 +149,7 @@ object PdfHtmlGenerator {
         val boardNotesHtml = if (content.boardNotes.isNotEmpty()) {
             """
             <div class="card board-card">
-              <h2>ডিজিটাল বোর্ডের নোটসমূহ</h2>
+              <h2>Slide / Board Notes</h2>
               <ul class="clean-list">
                 ${content.boardNotes.joinToString("\n") { "<li>${escapeHtml(it)}</li>" }}
               </ul>
@@ -152,7 +160,7 @@ object PdfHtmlGenerator {
         val homeworkHtml = if (content.homework.isNotEmpty()) {
             """
             <div class="card hw-card">
-              <h2>বাড়ির কাজ / প্র্যাকটিস</h2>
+              <h2>Action Items / Homework</h2>
               <ul class="clean-list">
                 ${content.homework.joinToString("\n") { "<li>${escapeHtml(it)}</li>" }}
               </ul>
@@ -163,7 +171,7 @@ object PdfHtmlGenerator {
         val reviewHtml = if (content.quickReviewQuestions.isNotEmpty()) {
             """
             <div class="card">
-              <h2>রিভিশন প্রশ্নাবলি</h2>
+              <h2>Review Questions</h2>
               <ol class="clean-list">
                 ${content.quickReviewQuestions.joinToString("\n") { "<li>${escapeHtml(it)}</li>" }}
               </ol>
@@ -175,14 +183,14 @@ object PdfHtmlGenerator {
 
         return """
         <!DOCTYPE html>
-        <html lang="bn">
+        <html dir="$docDir">
         <head>
           <meta charset="UTF-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>${escapeHtml(title)}</title>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-          <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet" />
+          <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+JP:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap" rel="stylesheet" />
           <style>
             @page {
               size: A4;
@@ -190,28 +198,29 @@ object PdfHtmlGenerator {
             }
             * { box-sizing: border-box; }
             body {
-              font-family: 'Noto Sans Bengali', 'Noto Sans', sans-serif;
-              color: #1A2422;
+              font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Arabic', 'Noto Sans Devanagari', 'Noto Sans SC', 'Noto Sans JP', sans-serif;
+              color: #0F172A;
               background: #FFFFFF;
               margin: 0;
               padding: 0;
-              line-height: 1.65;
+              line-height: 1.62;
               font-size: 13px;
             }
             .header {
-              background: linear-gradient(135deg, #0F4C45 0%, #196B61 100%);
-              color: #FAF6EE;
+              background: linear-gradient(135deg, #091526 0%, #1C3A63 100%);
+              color: #FFFFFF;
               padding: 20px 24px;
               border-radius: 12px;
               margin-bottom: 18px;
-              border-bottom: 4px solid #C9973E;
+              border-bottom: 4px solid #F97316;
             }
             .brand {
               font-size: 11px;
-              letter-spacing: 1px;
+              letter-spacing: 1.2px;
               text-transform: uppercase;
-              color: #E8CF99;
+              color: #FDBA74;
               margin-bottom: 6px;
+              font-weight: 700;
             }
             .header h1 {
               margin: 0 0 6px 0;
@@ -220,84 +229,88 @@ object PdfHtmlGenerator {
             }
             .topic {
               font-size: 13px;
-              color: #E6F2EF;
+              color: #DCE6F2;
               margin-bottom: 10px;
             }
             .meta {
               font-size: 11px;
-              color: #D7E8E4;
+              color: #C2D1E5;
               display: flex;
               gap: 16px;
               flex-wrap: wrap;
             }
             h2 {
-              color: #0F4C45;
-              font-size: 16px;
-              border-left: 4px solid #C9973E;
+              color: #0F223D;
+              font-size: 15.5px;
+              border-left: 4px solid #F97316;
               padding-left: 10px;
               margin: 18px 0 10px 0;
             }
             h3 {
-              color: #144A43;
-              font-size: 14px;
+              color: #0F223D;
+              font-size: 13.8px;
               margin: 0 0 6px 0;
             }
             .card, .discussion-card, .grammar-card, .example-card {
-              background: #FAF8F3;
-              border: 1px solid #E3DCCB;
+              background: #F8FAFC;
+              border: 1px solid #E2E8F0;
               border-radius: 10px;
               padding: 12px 14px;
               margin-bottom: 12px;
               page-break-inside: avoid;
             }
             .summary-card {
-              background: #EEF5F3;
-              border-color: #BBD4CE;
+              background: #EEF3F9;
+              border-color: #CBD5E1;
             }
             .board-card {
-              background: #F4F7FA;
-              border-color: #CFDCE8;
+              background: #F1F5F9;
+              border-color: #CBD5E1;
             }
             .hw-card {
-              background: #FDF6E9;
-              border-color: #E8CFA0;
+              background: #FFF7ED;
+              border-color: #FED7AA;
             }
-            .arabic-box {
-              font-family: 'Amiri', 'Noto Sans Arabic', serif;
-              font-size: 20px;
-              line-height: 1.9;
+            .snippet-box {
+              font-family: 'Amiri', 'Noto Sans Arabic', 'Inter', 'Noto Sans Bengali', sans-serif;
+              font-size: 16px;
+              line-height: 1.75;
               background: #FFFFFF;
-              border: 1px solid #DFD7C5;
-              border-right: 4px solid #0F4C45;
+              border: 1px solid #E2E8F0;
+              border-left: 3px solid #F97316;
               border-radius: 8px;
               padding: 8px 12px;
               margin-top: 8px;
+              color: #0F223D;
+            }
+            .snippet-box[dir="rtl"] {
+              font-size: 20px;
               text-align: right;
-              color: #0B332E;
+              border-left: 1px solid #E2E8F0;
+              border-right: 3px solid #F97316;
             }
             .pattern-box {
-              font-family: 'Amiri', 'Noto Sans Arabic', serif;
-              font-size: 18px;
+              font-family: 'Amiri', 'Noto Sans Arabic', 'Inter', monospace;
+              font-size: 15px;
               background: #FFFFFF;
-              border: 1px dashed #C9973E;
+              border: 1px dashed #F97316;
               border-radius: 6px;
               padding: 6px 10px;
               margin: 8px 0;
               text-align: center;
-              color: #0F4C45;
+              color: #0F223D;
             }
             .example-inline {
               background: #FFFFFF;
               border-radius: 8px;
               padding: 8px 10px;
               margin-top: 8px;
-              border: 1px solid #E5DFD3;
+              border: 1px solid #E2E8F0;
             }
-            .arabic-inline {
-              font-family: 'Amiri', 'Noto Sans Arabic', serif;
-              font-size: 19px;
-              text-align: right;
-              color: #0F4C45;
+            .example-quote {
+              font-family: 'Amiri', 'Noto Sans Arabic', 'Inter', sans-serif;
+              font-size: 16px;
+              color: #0F223D;
             }
             .meaning-inline, .meta-line {
               font-size: 12.5px;
@@ -305,7 +318,7 @@ object PdfHtmlGenerator {
             }
             .note-line {
               font-size: 11.5px;
-              color: #4E615E;
+              color: #475569;
               margin-top: 4px;
             }
             .vocab-table {
@@ -321,28 +334,31 @@ object PdfHtmlGenerator {
               page-break-inside: avoid;
             }
             .vocab-table th {
-              background: #0F4C45;
-              color: #FAF6EE;
+              background: #0F223D;
+              color: #FFFFFF;
               padding: 8px 9px;
-              font-size: 12px;
+              font-size: 11.5px;
               text-align: left;
-              border: 1px solid #0F4C45;
+              border: 1px solid #0F223D;
             }
             .vocab-table td {
               padding: 7px 9px;
-              border: 1px solid #D9D2C3;
+              border: 1px solid #E2E8F0;
               vertical-align: middle;
               font-size: 12px;
             }
             .vocab-table tbody tr:nth-child(even) {
-              background: #FAF8F3;
+              background: #F8FAFC;
             }
-            .arabic-cell {
-              font-family: 'Amiri', 'Noto Sans Arabic', serif;
+            .term-cell {
+              font-family: 'Amiri', 'Noto Sans Arabic', 'Inter', 'Noto Sans Bengali', sans-serif;
+              font-size: 14px;
+              color: #0F223D;
+              font-weight: 700;
+            }
+            .term-cell[dir="rtl"] {
               font-size: 19px;
               text-align: right;
-              color: #0B332E;
-              font-weight: 700;
             }
             .clean-list {
               margin: 6px 0 0 0;
@@ -354,23 +370,23 @@ object PdfHtmlGenerator {
             .footer {
               margin-top: 22px;
               padding-top: 10px;
-              border-top: 1px solid #E0D8C8;
+              border-top: 1px solid #E2E8F0;
               text-align: center;
               font-size: 10.5px;
-              color: #6B7B78;
+              color: #64748B;
             }
           </style>
         </head>
         <body>
           <div class="header">
-            <div class="brand">ArabiNote • আরবি ক্লাস নোট</div>
+            <div class="brand">NoteForge • Smart Class &amp; Conference Notes</div>
             <h1>${escapeHtml(title)}</h1>
-            ${if (content.topic.isNotBlank()) """<div class="topic">বিষয়: ${escapeHtml(content.topic)}</div>""" else ""}
+            ${if (content.topic.isNotBlank()) """<div class="topic">${escapeHtml(content.topic)}</div>""" else ""}
             <div class="meta">
-              <span>তারিখ: ${escapeHtml(dateStr)}</span>
-              <span>অডিও সময়: ${escapeHtml(durationStr)}</span>
-              <span>শব্দ: ${content.vocabulary.size} টি</span>
-              <span>গ্রামার: ${content.grammarRules.size} টি</span>
+              <span>Date: ${escapeHtml(dateStr)}</span>
+              <span>Duration: ${escapeHtml(durationStr)}</span>
+              <span>Terms: ${content.vocabulary.size}</span>
+              <span>Concepts: ${content.grammarRules.size}</span>
             </div>
           </div>
 
@@ -378,7 +394,7 @@ object PdfHtmlGenerator {
             if (content.summary.isNotBlank()) {
                 """
                 <div class="card summary-card">
-                  <h2>ক্লাসের সারসংক্ষেপ</h2>
+                  <h2>Summary</h2>
                   <p style="margin:0;">${escapeHtml(content.summary).replace("\n", "<br/>")}</p>
                 </div>
                 """.trimIndent()
@@ -395,7 +411,7 @@ object PdfHtmlGenerator {
           $reviewHtml
 
           <div class="footer">
-            ArabiNote অ্যাপ দিয়ে তৈরি • সঠিক আরবি (RTL) ও বাংলা ফন্ট ফরম্যাট
+            Generated with NoteForge • Multi-Language Class &amp; Conference PDF
           </div>
         </body>
         </html>
@@ -404,20 +420,20 @@ object PdfHtmlGenerator {
 
     fun generatePlainText(entity: ClassNoteEntity, content: ClassNoteContent): String = buildString {
         appendLine("📘 ${content.title.ifBlank { entity.title }}")
-        if (content.topic.isNotBlank()) appendLine("বিষয়: ${content.topic}")
+        if (content.topic.isNotBlank()) appendLine(content.topic)
         appendLine()
         if (content.summary.isNotBlank()) {
-            appendLine("📝 সারসংক্ষেপ:")
+            appendLine("Summary:")
             appendLine(content.summary)
             appendLine()
         }
         if (content.keyPoints.isNotEmpty()) {
-            appendLine("🔑 মূল পয়েন্ট:")
+            appendLine("Key Takeaways:")
             content.keyPoints.forEach { appendLine("• $it") }
             appendLine()
         }
         if (content.vocabulary.isNotEmpty()) {
-            appendLine("📚 ভোকাবুলারি:")
+            appendLine("Key Terms:")
             content.vocabulary.forEach {
                 append("• ${it.arabic}")
                 if (it.pronunciationBn.isNotBlank()) append(" (${it.pronunciationBn})")
@@ -426,26 +442,21 @@ object PdfHtmlGenerator {
             appendLine()
         }
         if (content.grammarRules.isNotEmpty()) {
-            appendLine("📐 গ্রামার রুলস:")
+            appendLine("Core Concepts:")
             content.grammarRules.forEach {
                 appendLine("▸ ${it.ruleTitle}: ${it.explanationBn}")
-                if (it.exampleArabic.isNotBlank()) appendLine("   উদাহরণ: ${it.exampleArabic} — ${it.exampleMeaningBn}")
-            }
-            appendLine()
-        }
-        if (content.examples.isNotEmpty()) {
-            appendLine("💬 উদাহরণ বাক্য:")
-            content.examples.forEach {
-                appendLine("• ${it.arabic}")
-                appendLine("  অর্থ: ${it.meaningBn}")
+                if (it.exampleArabic.isNotBlank()) appendLine("   ${it.exampleArabic} — ${it.exampleMeaningBn}")
             }
             appendLine()
         }
         if (content.homework.isNotEmpty()) {
-            appendLine("✏️ বাড়ির কাজ:")
+            appendLine("Action Items / Homework:")
             content.homework.forEach { appendLine("• $it") }
         }
     }
+
+    private fun containsRtl(text: String): Boolean =
+        text.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' || it in '\u0590'..'\u05FF' }
 
     private fun escapeHtml(input: String): String = input
         .replace("&", "&amp;")

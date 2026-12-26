@@ -35,8 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.arabinote.app.data.model.ClassNoteEntity
 import com.arabinote.app.ui.theme.DangerRed
-import com.arabinote.app.ui.theme.EmeraldPrimary
 import com.arabinote.app.ui.theme.MutedText
+import com.arabinote.app.ui.theme.NavyPrimary
 import com.arabinote.app.ui.viewmodel.MainViewModel
 
 @Composable
@@ -56,13 +56,13 @@ fun HistoryScreen(
     ) {
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "ক্লাস নোট History",
+            text = "Saved Notes",
             style = MaterialTheme.typography.headlineMedium,
-            color = EmeraldPrimary
+            color = NavyPrimary
         )
         Text(
-            text = "মোট ${notes.size} টি সংরক্ষিত ক্লাস",
-            style = MaterialTheme.typography.bodyMedium,
+            text = "${notes.size} saved session(s)",
+            style = MaterialTheme.typography.labelMedium,
             color = MutedText
         )
         Spacer(Modifier.height(12.dp))
@@ -71,9 +71,9 @@ fun HistoryScreen(
             value = query,
             onValueChange = viewModel::updateSearchQuery,
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-            placeholder = { Text("শিরোনাম, বিষয় বা আরবি শব্দ খুঁজুন...") },
+            placeholder = { Text("Search title, topic, or keyword...") },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -84,7 +84,7 @@ fun HistoryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (query.isBlank()) "এখনো কোনো ক্লাস নোট সেভ হয়নি।" else "কোনো ফলাফল পাওয়া যায়নি।",
+                    text = if (query.isBlank()) "No saved notes yet." else "No matching notes found.",
                     color = MutedText
                 )
             }
@@ -104,7 +104,7 @@ fun HistoryScreen(
                         IconButton(onClick = { noteToDelete = note }) {
                             Icon(
                                 imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "মুছে ফেলুন",
+                                contentDescription = "Delete",
                                 tint = MutedText
                             )
                         }
@@ -117,8 +117,8 @@ fun HistoryScreen(
     noteToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { noteToDelete = null },
-            title = { Text("নোটটি মুছে ফেলবেন?") },
-            text = { Text("“${target.title}” নোট এবং এর রেকর্ডিং ফাইলটি স্থায়ীভাবে মুছে যাবে।") },
+            title = { Text("Delete this note?") },
+            text = { Text("“${target.title}” and its local recording will be permanently removed.") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -126,12 +126,12 @@ fun HistoryScreen(
                         noteToDelete = null
                     }
                 ) {
-                    Text("মুছে ফেলুন", color = DangerRed)
+                    Text("Delete", color = DangerRed)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { noteToDelete = null }) {
-                    Text("বাতিল")
+                    Text("Cancel")
                 }
             }
         )

@@ -3,6 +3,8 @@ package com.arabinote.app.data.remote
 import android.util.Base64
 import com.arabinote.app.data.model.ClassNoteContent
 import com.arabinote.app.data.prefs.AppSettings
+import com.arabinote.app.data.prefs.NoteLanguage
+import com.arabinote.app.data.prefs.SessionMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -134,9 +136,11 @@ class GeminiApiClient {
                             classTitle = classTitle,
                             hasAudio = audioFile != null && audioFile.exists(),
                             boardImageCount = boardImageFiles.count { it.exists() },
+                            outputLanguage = settings.outputLanguage,
+                            sessionMode = settings.sessionMode,
                             includeHarakat = settings.includeHarakat,
                             includeTransliteration = settings.includeTransliteration,
-                            teacherName = settings.teacherName,
+                            speakerOrTeacher = settings.teacherName,
                             extraContext = extraContext
                         )
                     )
@@ -361,85 +365,124 @@ class GeminiApiClient {
         classTitle: String,
         hasAudio: Boolean,
         boardImageCount: Int,
+        outputLanguage: NoteLanguage,
+        sessionMode: SessionMode,
         includeHarakat: Boolean,
         includeTransliteration: Boolean,
-        teacherName: String,
+        speakerOrTeacher: String,
         extraContext: String
     ): String {
-        val harakatRule = if (includeHarakat) {
-            "প্রতিটি আরবি শব্দ ও বাক্যে অবশ্যই সঠিক হরকত (تَشْكِيل / জবর-জের-পেশ-সুকুন-তাশদীদ) যুক্ত করবে।"
-        } else {
-            "সাধারণ ও স্পষ্ট আরবি বানানে লিখবে।"
+        val roleDescription = when (sessionMode) {
+            SessionMode.CLASS -> "an expert academic note-taker and educator summarizing a class or lecture"
+            SessionMode.CONFERENCE -> "an executive conference and meeting note-taker extracting main topics, decisions, speaker insights, and action items"
+            SessionMode.LANGUAGE -> "an expert language teacher and linguist capturing vocabulary, grammar rules, pronunciations, and example sentences"
+            SessionMode.GENERAL -> "a clear, concise note-taker turning any spoken talk, seminar, or conversation into structured notes"
         }
-        val translitRule = if (includeTransliteration) {
-            "প্রতিটি নতুন শব্দ ও উদাহরণ বাক্যের বাংলা উচ্চারণ (pronunciationBn) সহজভাবে লিখে দেবে।"
-        } else {
-            "pronunciationBn ফাঁকা স্ট্রিং (\"\") রাখতে পারো।"
+
+        val fieldGuidance = when (sessionMode) {
+            SessionMode.CONFERENCE -> """
+- "summary": 4–6 sentence executive overview of the conference/meeting.
+- "keyPoints": Main topics, decisions, and key takeaways.
+- "sections": Detailed breakdown by agenda topic or speaker ("heading", "explanationBn" as the detailed notes, "arabicSnippet" for any direct quote or key phrase, otherwise "").
+- "vocabulary": Important terms, acronyms, KPIs, or named entities ("arabic" = term/acronym, "pronunciationBn" = category or short tag, "meaningBn" = clear explanation in ${outputLanguage.englishName}, "wordType" = type/topic, "pluralOrRoot" = related context if any).
+- "grammarRules": Strategic frameworks, core takeaways, or key decisions ("ruleTitle", "explanationBn", "patternArabic" = formula/model if any, "exampleArabic" = direct quote/metric if any, "exampleMeaningBn" = implication/context).
+- "examples": Notable quotes, case studies, or metrics mentioned.
+- "boardNotes": Key content extracted from slides, charts, or whiteboard photos.
+- "homework": Concrete action items, owners, deadlines, or follow-up tasks.
+- "quickReviewQuestions": 3–5 follow-up questions or open points to verify.
+            """.trimIndent()
+            SessionMode.LANGUAGE -> """
+- "summary": 4–6 sentence overview of what was taught in this language session.
+- "keyPoints": Key takeaways and learning objectives.
+- "sections": Detailed lesson explanations ("arabicSnippet" holds the target-language word/phrase/example).
+- "vocabulary": New words taught ("arabic" = original word in target language${if (includeHarakat) ", include full diacritics/harakat for Arabic" else ""}, "pronunciationBn" = ${if (includeTransliteration) "easy pronunciation written in ${outputLanguage.englishName} script" else "empty string"}, "meaningBn" = meaning in ${outputLanguage.englishName}, "wordType" = part of speech, "pluralOrRoot" = plural/conjugation/root if mentioned).
+- "grammarRules": Grammar rules or patterns ("patternArabic" = structure/formula, "exampleArabic" = target-language example, "exampleMeaningBn" = translation in ${outputLanguage.englishName}).
+- "examples": Important target-language example sentences with pronunciation, meaning, and usage note.
+- "boardNotes": Content written on the digital board/slides.
+- "homework": Practice tasks or assignments.
+- "quickReviewQuestions": 3–5 self-check quiz questions.
+            """.trimIndent()
+            else -> """
+- "summary": 4–6 sentence concise overview of the session's main topics.
+- "keyPoints": Most important bullet points and takeaways.
+- "sections": Detailed topic-by-topic notes ("heading", "explanationBn" = thorough explanation in ${outputLanguage.englishName}, "arabicSnippet" = key quote, formula, or target-language snippet if applicable, otherwise "").
+- "vocabulary": Key terms, definitions, formulas, or vocabulary ("arabic" = key term/word, "pronunciationBn" = short tag or pronunciation if helpful, "meaningBn" = clear definition/meaning in ${outputLanguage.englishName}, "wordType" = category/part of speech, "pluralOrRoot" = extra detail if any).
+- "grammarRules": Core concepts, rules, laws, or formulas ("ruleTitle", "explanationBn" = clear explanation, "patternArabic" = formula/pattern/rule notation if any, "exampleArabic" = example if any, "exampleMeaningBn" = explanation/translation).
+- "examples": Important examples, case studies, or sample sentences discussed.
+- "boardNotes": Important content extracted from slide/board photos.
+- "homework": Assignments, action items, or next steps mentioned.
+- "quickReviewQuestions": 3–5 short review questions.
+            """.trimIndent()
         }
+
         val sourceLine = buildString {
-            if (hasAudio) append("ক্লাসের পূর্ণ অডিও রেকর্ডিং")
-            if (hasAudio && boardImageCount > 0) append(" এবং ")
-            if (boardImageCount > 0) append("ডিজিটাল বোর্ডের $boardImageCount টি ছবি")
+            if (hasAudio) append("a full audio recording")
+            if (hasAudio && boardImageCount > 0) append(" and ")
+            if (boardImageCount > 0) append("$boardImageCount slide/whiteboard photo(s)")
         }
-        val teacherLine = if (teacherName.isNotBlank()) "শিক্ষকের নাম: $teacherName।\n" else ""
-        val extraLine = if (extraContext.isNotBlank()) "শিক্ষার্থীর অতিরিক্ত নির্দেশনা: $extraContext\n" else ""
+        val speakerLine = if (speakerOrTeacher.isNotBlank()) "Speaker / Instructor: $speakerOrTeacher\n" else ""
+        val extraLine = if (extraContext.isNotBlank()) "Extra user instructions: $extraContext\n" else ""
 
         return """
-তুমি একজন দক্ষ আরবি ভাষা ও ব্যাকরণ (নাহু-সরফ) শিক্ষক এবং নোট-মেকার।
-তোমাকে $sourceLine দেওয়া হয়েছে। এটি মনোযোগ দিয়ে শুনে/দেখে একজন বাংলাভাষী শিক্ষার্থীর জন্য অত্যন্ত গুছানো, বিস্তারিত এবং পরীক্ষায় পড়ার উপযোগী ক্লাস নোট তৈরি করো।
+You are $roleDescription.
+You are given $sourceLine. The audio or images may be in ANY language or mixed languages.
+Listen and inspect carefully, then create clean, well-structured, accurate notes written in **${outputLanguage.englishName} (${outputLanguage.nativeName})**.
 
-ক্লাসের শিরোনাম (যদি খালি বা সাধারণ হয় তবে বিষয় অনুযায়ী সুন্দর নাম দাও): "$classTitle"
-$teacherLine$extraLine
-নিয়মাবলি:
-1. $harakatRule
-2. ব্যাখ্যা ও অর্থ সম্পূর্ণ সহজ, প্রাঞ্জল বাংলা ভাষায় লিখবে।
-3. $translitRule
-4. বোর্ডের ছবি থাকলে তাতে লেখা আরবি শব্দ, টেবিল, নিয়ম ও উদাহরণগুলো অবশ্যই boardNotes ও সংশ্লিষ্ট সেকশনে যুক্ত করবে।
-5. কোনো তথ্য অস্পষ্ট হলে অনুমান করে ভুল কিছু লিখবে না; যা নিশ্চিতভাবে শোনা/দেখা গেছে তা বিস্তারিতভাবে সাজিয়ে লিখবে।
-6. শুধু বৈধ JSON আউটপুট দেবে (কোনো Markdown code fence বা অতিরিক্ত কথা ছাড়া)।
+Session title (improve it based on the actual topic if generic/blank): "$classTitle"
+Session mode: ${sessionMode.label}
+$speakerLine$extraLine
+Rules:
+1. Write all explanations, summaries, headings, key points, action items, and review questions strictly in **${outputLanguage.englishName} (${outputLanguage.nativeName})**.
+2. Preserve original terms, formulas, quotes, or foreign words faithfully where helpful. If Arabic words appear and diacritics are enabled (${includeHarakat}), include accurate harakat/tashkeel.
+3. Do NOT invent facts that are not clearly supported by the audio or images. If a section has no relevant content, return an empty array `[]`.
+4. If slide/board photos are attached, integrate their text, diagrams, formulas, or tables into `boardNotes` and the relevant sections.
+5. Output ONLY valid JSON matching the exact schema below (no markdown code fences, no extra prose).
 
-JSON স্কিমা:
+Field guidance:
+$fieldGuidance
+
+Required JSON schema (keep these exact JSON key names for app compatibility):
 {
-  "title": "ক্লাসের সুন্দর শিরোনাম (বাংলা/আরবি)",
-  "topic": "মূল বিষয়বস্তু (যেমন: ইসম, ফেইল, হরফ / মুবতাদা ও খবর)",
-  "summary": "আজকের পুরো ক্লাসের ৪-৬ লাইনের পরিষ্কার সারসংক্ষেপ (বাংলায়)",
-  "keyPoints": ["মূল পয়েন্ট ১", "মূল পয়েন্ট ২"],
+  "title": "Concise descriptive title in ${outputLanguage.englishName}",
+  "topic": "Main topic/theme in ${outputLanguage.englishName}",
+  "summary": "Clear 4-6 sentence summary in ${outputLanguage.englishName}",
+  "keyPoints": ["point 1", "point 2"],
   "sections": [
     {
-      "heading": "আলোচনার শিরোনাম",
-      "explanationBn": "বিস্তারিত বাংলা ব্যাখ্যা",
-      "arabicSnippet": "প্রাসঙ্গিক আরবি উদাহরণ বা বাক্যাংশ"
+      "heading": "Topic heading",
+      "explanationBn": "Detailed notes in ${outputLanguage.englishName}",
+      "arabicSnippet": "Optional quote, formula, or original-language snippet"
     }
   ],
   "vocabulary": [
     {
-      "arabic": "আরবি শব্দ (হরকতসহ)",
-      "pronunciationBn": "বাংলা উচ্চারণ",
-      "meaningBn": "বাংলা অর্থ",
-      "wordType": "ইসম / ফেইল / হরফ ইত্যাদি",
-      "pluralOrRoot": "বহুবচন বা মূল ধাতু (যদি থাকে)"
+      "arabic": "Key term / word / acronym",
+      "pronunciationBn": "Pronunciation or short tag (optional)",
+      "meaningBn": "Meaning / definition in ${outputLanguage.englishName}",
+      "wordType": "Category / type (optional)",
+      "pluralOrRoot": "Extra context / plural / root (optional)"
     }
   ],
   "grammarRules": [
     {
-      "ruleTitle": "গ্রামার নিয়মের নাম",
-      "explanationBn": "নিয়মটির সহজ বাংলা ব্যাখ্যা",
-      "patternArabic": "গঠন বা সূত্র (আরবিতে, থাকলে)",
-      "exampleArabic": "উদাহরণ বাক্য (আরবি)",
-      "exampleMeaningBn": "উদাহরণের বাংলা অর্থ"
+      "ruleTitle": "Concept / Rule / Decision title",
+      "explanationBn": "Clear explanation in ${outputLanguage.englishName}",
+      "patternArabic": "Optional formula / pattern / framework",
+      "exampleArabic": "Optional example / quote",
+      "exampleMeaningBn": "Example meaning / context in ${outputLanguage.englishName}"
     }
   ],
   "examples": [
     {
-      "arabic": "ক্লাসে বলা গুরুত্বপূর্ণ আরবি বাক্য",
-      "pronunciationBn": "বাংলা উচ্চারণ",
-      "meaningBn": "বাংলা অর্থ",
-      "noteBn": "সংক্ষিপ্ত ব্যাকরণগত বা ব্যবহারিক নোট"
+      "arabic": "Example sentence / quote / case study",
+      "pronunciationBn": "Optional pronunciation / tag",
+      "meaningBn": "Explanation / meaning in ${outputLanguage.englishName}",
+      "noteBn": "Brief note (optional)"
     }
   ],
-  "boardNotes": ["ডিজিটাল বোর্ডে লেখা গুরুত্বপূর্ণ পয়েন্ট বা উদাহরণ"],
-  "homework": ["শিক্ষক যদি কোনো বাড়ির কাজ বা প্র্যাকটিস বলে থাকেন"],
-  "quickReviewQuestions": ["নিজেকে যাচাই করার জন্য ৩-৫টি সংক্ষিপ্ত প্রশ্ন"]
+  "boardNotes": ["Key item extracted from slide/board photo"],
+  "homework": ["Action item, deadline, or homework"],
+  "quickReviewQuestions": ["Review question 1", "Review question 2"]
 }
         """.trimIndent()
     }

@@ -9,28 +9,37 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-val EmeraldPrimary = Color(0xFF0F4C45)
-val EmeraldDark = Color(0xFF09342F)
-val EmeraldLight = Color(0xFF1D6E64)
-val EmeraldContainer = Color(0xFFD7EBE7)
-val GoldAccent = Color(0xFFC9973E)
-val GoldContainer = Color(0xFFF9EED8)
-val ParchmentBg = Color(0xFFFAF6EE)
-val CardSurface = Color(0xFFFFFFFF)
-val SoftSurface = Color(0xFFF3ECE0)
-val InkText = Color(0xFF182422)
-val MutedText = Color(0xFF5A6B68)
-val DangerRed = Color(0xFFB4322B)
+// Minimal Dark Navy Blue + Orange palette
+val EmeraldPrimary = Color(0xFF0F223D)     // Deep Navy Blue (primary)
+val EmeraldDark = Color(0xFF091526)        // Midnight Navy
+val EmeraldLight = Color(0xFF1C3A63)       // Slate Navy
+val EmeraldContainer = Color(0xFFE7EEF6)   // Soft Navy Mist
+val GoldAccent = Color(0xFFF97316)         // Crisp Vibrant Orange (accent)
+val GoldContainer = Color(0xFFFFF1E6)      // Soft Orange Tint
+val ParchmentBg = Color(0xFFF6F8FB)        // Minimal Cool Off-White
+val CardSurface = Color(0xFFFFFFFF)        // Pure White Cards
+val SoftSurface = Color(0xFFEDF1F7)
+val InkText = Color(0xFF0F172A)            // Deep Slate Ink
+val MutedText = Color(0xFF64748B)          // Cool Muted Slate
+val DangerRed = Color(0xFFDC2626)
 
-private val ArabiNoteColors = lightColorScheme(
-    primary = EmeraldPrimary,
+// Semantic aliases for clean readability in new code
+val NavyPrimary = EmeraldPrimary
+val NavyDark = EmeraldDark
+val NavyLight = EmeraldLight
+val NavyMist = EmeraldContainer
+val OrangeAccent = GoldAccent
+val OrangeTint = GoldContainer
+
+private val AppColors = lightColorScheme(
+    primary = NavyPrimary,
     onPrimary = Color.White,
-    primaryContainer = EmeraldContainer,
-    onPrimaryContainer = EmeraldDark,
-    secondary = GoldAccent,
+    primaryContainer = NavyMist,
+    onPrimaryContainer = NavyDark,
+    secondary = OrangeAccent,
     onSecondary = Color.White,
-    secondaryContainer = GoldContainer,
-    onSecondaryContainer = Color(0xFF4A350E),
+    secondaryContainer = OrangeTint,
+    onSecondaryContainer = Color(0xFF7C2D12),
     background = ParchmentBg,
     onBackground = InkText,
     surface = CardSurface,
@@ -40,22 +49,22 @@ private val ArabiNoteColors = lightColorScheme(
     error = DangerRed
 )
 
-private val ArabiNoteTypography = Typography(
+private val AppTypography = Typography(
     headlineMedium = TextStyle(
         fontWeight = FontWeight.Bold,
-        fontSize = 24.sp,
-        lineHeight = 32.sp,
+        fontSize = 23.sp,
+        lineHeight = 30.sp,
         color = InkText
     ),
     titleLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 19.sp,
-        lineHeight = 26.sp,
+        fontSize = 18.sp,
+        lineHeight = 25.sp,
         color = InkText
     ),
     titleMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
+        fontSize = 15.5.sp,
         lineHeight = 22.sp,
         color = InkText
     ),
@@ -79,8 +88,8 @@ private val ArabiNoteTypography = Typography(
 @Composable
 fun ArabiNoteTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = ArabiNoteColors,
-        typography = ArabiNoteTypography,
+        colorScheme = AppColors,
+        typography = AppTypography,
         content = content
     )
 }

@@ -1,6 +1,7 @@
 package com.arabinote.app.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,12 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arabinote.app.data.model.NoteStatus
 import com.arabinote.app.pdf.PdfExporter
-import com.arabinote.app.ui.theme.EmeraldContainer
-import com.arabinote.app.ui.theme.EmeraldDark
-import com.arabinote.app.ui.theme.EmeraldPrimary
-import com.arabinote.app.ui.theme.GoldAccent
-import com.arabinote.app.ui.theme.GoldContainer
 import com.arabinote.app.ui.theme.MutedText
+import com.arabinote.app.ui.theme.NavyDark
+import com.arabinote.app.ui.theme.NavyMist
+import com.arabinote.app.ui.theme.NavyPrimary
+import com.arabinote.app.ui.theme.OrangeAccent
+import com.arabinote.app.ui.theme.OrangeTint
 import com.arabinote.app.ui.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +80,7 @@ fun NoteDetailScreen(
     val entity = note
     if (entity == null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(color = EmeraldPrimary)
+            CircularProgressIndicator(color = NavyPrimary)
         }
         return
     }
@@ -88,11 +89,11 @@ fun NoteDetailScreen(
         viewModel.decodeNoteContent(entity)
     }
     val tabs = listOf(
-        "সারসংক্ষেপ",
-        "বিস্তারিত",
-        "ভোকাবুলারি (${content.vocabulary.size})",
-        "গ্রামার (${content.grammarRules.size})",
-        "উদাহরণ ও বোর্ড"
+        "Overview",
+        "Details",
+        "Terms (${content.vocabulary.size})",
+        "Concepts (${content.grammarRules.size})",
+        "Examples & Slides"
     )
 
     Column(
@@ -114,7 +115,7 @@ fun NoteDetailScreen(
                             text = content.topic,
                             maxLines = 1,
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFD7EBE7)
+                            color = Color(0xFFB6C6DC)
                         )
                     }
                 }
@@ -123,31 +124,31 @@ fun NoteDetailScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "ফিরে যান",
+                        contentDescription = "Back",
                         tint = Color.White
                     )
                 }
             },
             actions = {
                 IconButton(onClick = { PdfExporter.shareNoteText(context, entity, content) }) {
-                    Icon(Icons.Rounded.Share, contentDescription = "শেয়ার", tint = Color.White)
+                    Icon(Icons.Rounded.Share, contentDescription = "Share", tint = Color.White)
                 }
                 IconButton(
                     onClick = {
                         viewModel.regenerateNote(entity)
-                        Toast.makeText(context, "আবার নোট তৈরি শুরু হয়েছে...", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Regenerating note...", Toast.LENGTH_SHORT).show()
                     },
                     enabled = !processing.isProcessing
                 ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "আবার তৈরি", tint = Color.White)
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Regenerate", tint = Color.White)
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = EmeraldPrimary)
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = NavyDark)
         )
 
         // Sticky Export PDF Action Bar
         Surface(
-            color = EmeraldContainer,
+            color = NavyMist,
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -159,9 +160,9 @@ fun NoteDetailScreen(
             ) {
                 Text(
                     text = if (processing.isProcessing) processing.statusText
-                    else "আরবি RTL ও বাংলা ফন্টসহ PDF সেভ করুন",
+                    else "Export clean multi-language PDF",
                     style = MaterialTheme.typography.labelMedium,
-                    color = EmeraldDark,
+                    color = NavyPrimary,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -173,14 +174,14 @@ fun NoteDetailScreen(
                     },
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = EmeraldPrimary,
+                        containerColor = OrangeAccent,
                         contentColor = Color.White
                     ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Icon(Icons.Rounded.PictureAsPdf, contentDescription = null, tint = Color.White)
                     Spacer(Modifier.width(6.dp))
-                    Text("PDF সেভ", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Save PDF", fontWeight = FontWeight.Bold, color = Color.White)
                 }
             }
         }
@@ -191,7 +192,7 @@ fun NoteDetailScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "ত্রুটি: ${entity.errorMessage}",
+                    text = "Error: ${entity.errorMessage}",
                     color = Color(0xFFB71C1C),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp)
@@ -202,7 +203,7 @@ fun NoteDetailScreen(
         ScrollableTabRow(
             selectedTabIndex = selectedTab,
             containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = EmeraldPrimary,
+            contentColor = NavyPrimary,
             edgePadding = 8.dp
         ) {
             tabs.forEachIndexed { index, label ->
@@ -212,6 +213,7 @@ fun NoteDetailScreen(
                     text = {
                         Text(
                             label,
+                            color = if (selectedTab == index) OrangeAccent else MutedText,
                             fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
                         )
                     }
@@ -227,16 +229,16 @@ fun NoteDetailScreen(
             when (selectedTab) {
                 0 -> {
                     item {
-                        SectionCard(title = "ক্লাসের সারসংক্ষেপ") {
+                        SectionCard(title = "Summary") {
                             Text(
-                                text = content.summary.ifBlank { "কোনো সারসংক্ষেপ পাওয়া যায়নি।" },
+                                text = content.summary.ifBlank { "No summary available yet." },
                                 style = MaterialTheme.typography.bodyLarge
                             )
                         }
                     }
                     if (content.keyPoints.isNotEmpty()) {
                         item {
-                            SectionCard(title = "মূল পয়েন্টসমূহ") {
+                            SectionCard(title = "Main Topics & Key Takeaways") {
                                 content.keyPoints.forEach { point ->
                                     Text("• $point", modifier = Modifier.padding(vertical = 3.dp))
                                 }
@@ -245,7 +247,7 @@ fun NoteDetailScreen(
                     }
                     if (content.homework.isNotEmpty()) {
                         item {
-                            SectionCard(title = "বাড়ির কাজ / প্র্যাকটিস", containerColor = GoldContainer) {
+                            SectionCard(title = "Action Items / Homework", containerColor = OrangeTint) {
                                 content.homework.forEach { hw ->
                                     Text("• $hw", modifier = Modifier.padding(vertical = 3.dp))
                                 }
@@ -254,7 +256,7 @@ fun NoteDetailScreen(
                     }
                     if (content.quickReviewQuestions.isNotEmpty()) {
                         item {
-                            SectionCard(title = "নিজেকে যাচাই করার প্রশ্ন") {
+                            SectionCard(title = "Review Questions") {
                                 content.quickReviewQuestions.forEachIndexed { idx, q ->
                                     Text("${idx + 1}. $q", modifier = Modifier.padding(vertical = 3.dp))
                                 }
@@ -265,14 +267,14 @@ fun NoteDetailScreen(
 
                 1 -> {
                     if (content.sections.isEmpty()) {
-                        item { EmptyTabText("বিস্তারিত সেকশন পাওয়া যায়নি।") }
+                        item { EmptyTabText("No detailed sections available.") }
                     } else {
                         items(content.sections) { sec ->
                             SectionCard(title = sec.heading) {
                                 Text(sec.explanationBn, style = MaterialTheme.typography.bodyLarge)
                                 if (sec.arabicSnippet.isNotBlank()) {
                                     Spacer(Modifier.height(10.dp))
-                                    ArabicBox(sec.arabicSnippet)
+                                    SnippetBox(sec.arabicSnippet)
                                 }
                             }
                         }
@@ -281,28 +283,29 @@ fun NoteDetailScreen(
 
                 2 -> {
                     if (content.vocabulary.isEmpty()) {
-                        item { EmptyTabText("ভোকাবুলারি তালিকা খালি।") }
+                        item { EmptyTabText("No key terms extracted.") }
                     } else {
                         item {
                             Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                             ) {
                                 Column {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .background(EmeraldPrimary)
+                                            .background(NavyPrimary)
                                             .padding(horizontal = 12.dp, vertical = 10.dp)
                                     ) {
                                         Text(
-                                            "বাংলা অর্থ ও তথ্য",
+                                            "Definition / Meaning",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.weight(1.2f)
                                         )
                                         Text(
-                                            "আরবি শব্দ",
+                                            "Term",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             textAlign = TextAlign.End,
@@ -310,12 +313,11 @@ fun NoteDetailScreen(
                                         )
                                     }
                                     content.vocabulary.forEachIndexed { index, v ->
+                                        val isRtlTerm = containsRtl(v.arabic)
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .background(
-                                                    if (index % 2 == 0) Color.White else Color(0xFFFAF8F3)
-                                                )
+                                                .background(if (index % 2 == 0) Color.White else Color(0xFFF8FAFC))
                                                 .padding(12.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
@@ -323,37 +325,39 @@ fun NoteDetailScreen(
                                                 Text(v.meaningBn, fontWeight = FontWeight.SemiBold)
                                                 if (v.pronunciationBn.isNotBlank()) {
                                                     Text(
-                                                        "উচ্চারণ: ${v.pronunciationBn}",
+                                                        v.pronunciationBn,
                                                         style = MaterialTheme.typography.labelMedium,
                                                         color = MutedText
                                                     )
                                                 }
                                                 val meta = listOfNotNull(
                                                     v.wordType.takeIf { it.isNotBlank() },
-                                                    v.pluralOrRoot.takeIf { it.isNotBlank() }?.let { "বহুবচন/ধাতু: $it" }
+                                                    v.pluralOrRoot.takeIf { it.isNotBlank() }
                                                 ).joinToString(" • ")
                                                 if (meta.isNotBlank()) {
                                                     Text(
                                                         meta,
                                                         style = MaterialTheme.typography.labelMedium,
-                                                        color = EmeraldPrimary
+                                                        color = OrangeAccent
                                                     )
                                                 }
                                             }
                                             Spacer(Modifier.width(8.dp))
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                            CompositionLocalProvider(
+                                                LocalLayoutDirection provides if (isRtlTerm) LayoutDirection.Rtl else LayoutDirection.Ltr
+                                            ) {
                                                 Text(
                                                     text = v.arabic,
-                                                    fontSize = 22.sp,
+                                                    fontSize = if (isRtlTerm) 20.sp else 15.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = EmeraldDark,
-                                                    textAlign = TextAlign.Right,
+                                                    color = NavyPrimary,
+                                                    textAlign = TextAlign.End,
                                                     modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         }
                                         if (index < content.vocabulary.lastIndex) {
-                                            HorizontalDivider(color = Color(0xFFE7DFD0))
+                                            HorizontalDivider(color = Color(0xFFE2E8F0))
                                         }
                                     }
                                 }
@@ -364,23 +368,25 @@ fun NoteDetailScreen(
 
                 3 -> {
                     if (content.grammarRules.isEmpty()) {
-                        item { EmptyTabText("গ্রামার রুলস পাওয়া যায়নি।") }
+                        item { EmptyTabText("No concepts or rules extracted.") }
                     } else {
                         items(content.grammarRules) { rule ->
                             Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Surface(
                                             shape = RoundedCornerShape(6.dp),
-                                            color = GoldContainer
+                                            color = OrangeTint
                                         ) {
                                             Text(
-                                                "গ্রামার",
-                                                color = Color(0xFF6B4C12),
+                                                "Concept",
+                                                color = OrangeAccent,
                                                 style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                             )
                                         }
@@ -388,29 +394,32 @@ fun NoteDetailScreen(
                                         Text(
                                             rule.ruleTitle,
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = EmeraldPrimary
+                                            color = NavyPrimary
                                         )
                                     }
                                     Spacer(Modifier.height(8.dp))
                                     Text(rule.explanationBn, style = MaterialTheme.typography.bodyLarge)
                                     if (rule.patternArabic.isNotBlank()) {
                                         Spacer(Modifier.height(8.dp))
-                                        ArabicBox(rule.patternArabic, borderAccent = GoldAccent)
+                                        SnippetBox(rule.patternArabic, borderAccent = OrangeAccent)
                                     }
                                     if (rule.exampleArabic.isNotBlank() || rule.exampleMeaningBn.isNotBlank()) {
                                         Spacer(Modifier.height(8.dp))
                                         Surface(
                                             shape = RoundedCornerShape(10.dp),
-                                            color = Color(0xFFF6F2E9),
+                                            color = Color(0xFFF8FAFC),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Column(modifier = Modifier.padding(10.dp)) {
                                                 if (rule.exampleArabic.isNotBlank()) {
-                                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                                    val isRtl = containsRtl(rule.exampleArabic)
+                                                    CompositionLocalProvider(
+                                                        LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                                                    ) {
                                                         Text(
                                                             rule.exampleArabic,
-                                                            fontSize = 20.sp,
-                                                            color = EmeraldDark,
+                                                            fontSize = if (isRtl) 19.sp else 14.5.sp,
+                                                            color = NavyDark,
                                                             modifier = Modifier.fillMaxWidth()
                                                         )
                                                     }
@@ -418,8 +427,9 @@ fun NoteDetailScreen(
                                                 if (rule.exampleMeaningBn.isNotBlank()) {
                                                     Spacer(Modifier.height(4.dp))
                                                     Text(
-                                                        "অর্থ: ${rule.exampleMeaningBn}",
-                                                        style = MaterialTheme.typography.bodyMedium
+                                                        rule.exampleMeaningBn,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = MutedText
                                                     )
                                                 }
                                             }
@@ -434,32 +444,24 @@ fun NoteDetailScreen(
                 4 -> {
                     if (content.examples.isNotEmpty()) {
                         items(content.examples) { ex ->
-                            SectionCard(title = "উদাহরণ বাক্য") {
-                                ArabicBox(ex.arabic)
+                            SectionCard(title = "Example / Quote") {
+                                SnippetBox(ex.arabic)
                                 if (ex.pronunciationBn.isNotBlank()) {
                                     Spacer(Modifier.height(6.dp))
-                                    Text(
-                                        "উচ্চারণ: ${ex.pronunciationBn}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MutedText
-                                    )
+                                    Text(ex.pronunciationBn, style = MaterialTheme.typography.labelMedium, color = MutedText)
                                 }
                                 Spacer(Modifier.height(4.dp))
-                                Text("অর্থ: ${ex.meaningBn}", fontWeight = FontWeight.SemiBold)
+                                Text(ex.meaningBn, fontWeight = FontWeight.SemiBold)
                                 if (ex.noteBn.isNotBlank()) {
                                     Spacer(Modifier.height(3.dp))
-                                    Text(
-                                        "নোট: ${ex.noteBn}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MutedText
-                                    )
+                                    Text(ex.noteBn, style = MaterialTheme.typography.bodyMedium, color = MutedText)
                                 }
                             }
                         }
                     }
                     if (content.boardNotes.isNotEmpty()) {
                         item {
-                            SectionCard(title = "ডিজিটাল বোর্ডের নোট", containerColor = Color(0xFFF2F6FA)) {
+                            SectionCard(title = "Slide / Board Notes", containerColor = NavyMist) {
                                 content.boardNotes.forEach { b ->
                                     Text("• $b", modifier = Modifier.padding(vertical = 3.dp))
                                 }
@@ -467,7 +469,7 @@ fun NoteDetailScreen(
                         }
                     }
                     if (content.examples.isEmpty() && content.boardNotes.isEmpty()) {
-                        item { EmptyTabText("কোনো উদাহরণ বা বোর্ডের নোট পাওয়া যায়নি।") }
+                        item { EmptyTabText("No examples or slide notes available.") }
                     }
                 }
             }
@@ -482,15 +484,16 @@ private fun SectionCard(
     content: @Composable () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = EmeraldPrimary
+                color = NavyPrimary
             )
             Spacer(Modifier.height(8.dp))
             content()
@@ -499,20 +502,23 @@ private fun SectionCard(
 }
 
 @Composable
-private fun ArabicBox(text: String, borderAccent: Color = EmeraldPrimary) {
+private fun SnippetBox(text: String, borderAccent: Color = NavyPrimary) {
+    val isRtl = containsRtl(text)
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = Color(0xFFFAF8F3),
-        border = androidx.compose.foundation.BorderStroke(1.dp, borderAccent.copy(alpha = 0.35f)),
+        color = Color(0xFFF8FAFC),
+        border = BorderStroke(1.dp, borderAccent.copy(alpha = 0.28f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+        ) {
             Text(
                 text = text,
-                fontSize = 21.sp,
-                lineHeight = 34.sp,
-                color = EmeraldDark,
-                textAlign = TextAlign.Right,
+                fontSize = if (isRtl) 20.sp else 14.5.sp,
+                lineHeight = if (isRtl) 32.sp else 21.sp,
+                color = NavyDark,
+                textAlign = if (isRtl) TextAlign.Right else TextAlign.Start,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(12.dp)
@@ -520,6 +526,9 @@ private fun ArabicBox(text: String, borderAccent: Color = EmeraldPrimary) {
         }
     }
 }
+
+private fun containsRtl(text: String): Boolean =
+    text.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' || it in '\u0590'..'\u05FF' }
 
 @Composable
 private fun EmptyTabText(text: String) {
